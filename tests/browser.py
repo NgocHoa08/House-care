@@ -96,7 +96,7 @@ def smoke(browser, origin, password):
     expect(guest.locator('[role=alert]')).to_contain_text('Chưa xác nhận')
     guest.click('#request button')
     expect(guest.locator('.success')).to_contain_text('#2')
-    expect(loc('#count')).to_have_text('2')
+    expect(loc('#count')).to_have_text('2',timeout=12000)
     expect(loc('.lead')).to_have_count(2)
     expect(loc('.lead').first).to_contain_text('Thanh Xuân')
     loc('.lead').first.click()
@@ -196,7 +196,7 @@ def smoke(browser, origin, password):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory() as data, sync_playwright() as p:
         password=secrets.token_urlsafe(18)
-        env={**os.environ,'PORT':'0','HOST':'127.0.0.1','DATA_DIR':data,'ADMIN_PASSWORD':password,'SECURE_COOKIE':'0'}
+        env={**os.environ,'DATABASE_URL':'','PORT':'0','HOST':'127.0.0.1','DATA_DIR':data,'ADMIN_PASSWORD':password,'SECURE_COOKIE':'0'}
         process=subprocess.Popen(['node','server.mjs'],env=env,stdout=subprocess.PIPE,text=True)
         try:
             url=process.stdout.readline().strip().split()[-1]

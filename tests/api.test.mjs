@@ -12,7 +12,7 @@ test('House Care API', async t=>{
   const password=randomBytes(18).toString('hex')
   let server,origin,cookie=''
   async function start(){
-    server=spawn(process.execPath,['server.mjs'],{env:{...process.env,HOST:'127.0.0.1',PORT:'0',ADMIN_PASSWORD:password,DATA_DIR:dir}})
+    server=spawn(process.execPath,['server.mjs'],{env:{...process.env,DATABASE_URL:'',HOST:'127.0.0.1',PORT:'0',ADMIN_PASSWORD:password,DATA_DIR:dir}})
     const [output]=await once(server.stdout,'data')
     origin=output.toString().trim().split(' ')[2]
   }

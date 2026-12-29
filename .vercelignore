@@ -1,0 +1,11 @@
+.data
+.check
+.env*
+node_modules
+*.sqlite*
+access.txt
+*.zip
+/*.png
+tests
+scripts
+Chay-House-Care.cmd

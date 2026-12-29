@@ -1,5 +1,7 @@
 **
 !server.mjs
 !seed.mjs
+!lib/
+!lib/**
 !public/
 !public/**

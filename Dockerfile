@@ -1,6 +1,7 @@
 FROM node:24-bookworm-slim
 WORKDIR /app
 COPY server.mjs seed.mjs ./
+COPY lib/ ./lib/
 COPY public/ ./public/
 RUN mkdir /data && chown node:node /data
 USER node

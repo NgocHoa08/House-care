@@ -23,21 +23,42 @@ function indicators(){
     })
   }
 }
+async function allRequests(){
+  const rows=[]
+  let batch
+  do{
+    const headers=rows.length?{'X-Before-Id':String(rows.at(-1).id)}:{}
+    batch=await api('requests','GET',undefined,headers)
+    rows.push(...batch)
+  }while(batch.length===150)
+  return rows
+}
 function stopWatching(){
   generation++
   stream?.close()
   clearInterval(refreshTimer)
+  refreshTimer=null
   stream=null
   connection='Đang kết nối…'
 }
-async function refreshRequests(){
+async function refreshRequests(checkVersion=false){
   const current=++generation
   try{
-    const rows=await api('requests')
+    if(checkVersion===true){
+      const summary=await api('inbox-version')
+      if(current!==generation||!requests) return
+      if(Number(summary.total)===requests.length && summary.latest===(requests[0]?.id??null)
+        && Number(summary.revisions)===requests.reduce((sum,r)=>sum+r.rev,0)){
+        connection='Đang nhận yêu cầu'
+        indicators()
+        return
+      }
+    }
+    const rows=await allRequests()
     if(current!==generation || !requests) return
     const fresh=rows.filter(r=>r.id>(requests[0]?.id||0) && r.status==='Mới')
     requests=rows
-    connection=stream?.readyState===1?'Đang nhận yêu cầu':'Đang kiểm tra định kỳ'
+    connection=site.poll||stream?.readyState===1?'Đang nhận yêu cầu':'Đang kiểm tra định kỳ'
     indicators()
     if(tab==='inbox') results()
     if(!fresh.length) return
@@ -68,6 +89,17 @@ async function refreshRequests(){
 function watch(){
   stopWatching()
   indicators()
+  if(site.poll){
+    let busy=false
+    const check=async()=>{
+      if(busy) return
+      busy=true
+      try{await refreshRequests(true)}finally{busy=false}
+    }
+    check()
+    refreshTimer=setInterval(check,5000)
+    return
+  }
   stream=new EventSource('/api/events')
   stream.onmessage=refreshRequests
   stream.addEventListener('expired',()=>login('Phiên đăng nhập đã kết thúc.'))
@@ -78,7 +110,7 @@ function watch(){
   }
   refreshTimer=setInterval(()=>{if(connection!=='Đang nhận yêu cầu') refreshRequests()},10000)
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&stream) refreshRequests()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&refreshTimer) refreshRequests()})
 async function toggleNotification(){
   if(!notificationSupported()) return toast('Thông báo hệ thống cần HTTPS hoặc localhost và trình duyệt hỗ trợ.')
   if(alertsEnabled()) localStorage.removeItem('hc-notify')
@@ -129,7 +161,7 @@ function login(message=''){
   }
 }
 async function load(){
-  ;[site,requests]=await Promise.all([api('site'),api('requests')])
+  ;[site,requests]=await Promise.all([api('site'),allRequests()])
   $('#app').innerHTML=`
    <header><button class="mobile" aria-label="Danh mục">${icon('menu')}</button><a href="/admin"><img src="/media/logo.webp" alt="">House Care</a>
      <a href="/" target="_blank">Xem trang ${icon('external-link')}</a><button id="logout">${icon('log-out')} Đăng xuất</button></header>
@@ -336,7 +368,8 @@ function editFields(index){
       return
     }
     try{
-      if(file.size>5242880) throw Error('Ảnh tối đa 5 MB.')
+      const max=site.poll?4:5
+      if(file.size>max*1024*1024) throw Error('Ảnh tối đa '+max+' MB.')
       if(!['image/png','image/webp','image/jpeg'].includes(file.type)) throw Error('Chọn ảnh JPG, PNG hoặc WebP.')
       const blob=URL.createObjectURL(file)
       preview.src=blob
