@@ -6,7 +6,7 @@ Website dịch vụ sửa chữa nhà cửa bằng tiếng Việt. Bản trực 
 
 ## Mở trên máy tính
 
-1. Dùng Node.js 24 trở lên. Mở `Chay-House-Care.cmd` trên Windows hoặc chạy `npm start` trong thư mục dự án. Giữ cửa sổ này mở. Nếu máy chủ đã chạy thì mở trực tiếp các liên kết bên dưới.
+1. Dùng Node.js 24 trở lên. Mở `Chay-House-Care.cmd` trên Windows hoặc chạy `npm ci` rồi `npm start` trong thư mục dự án. Giữ cửa sổ này mở. Nếu máy chủ đã chạy thì mở trực tiếp các liên kết bên dưới.
 2. Vào [trang chủ](http://127.0.0.1:3010/) hoặc [trang quản trị](http://127.0.0.1:3010/admin).
 3. Tài khoản là `admin`. Khi tạo dữ liệu lần đầu, máy chủ ghi tên đăng nhập và mật khẩu ngẫu nhiên vào hai dòng trong `.data/access.txt`. Mở bằng trình soạn thảo văn bản trên máy đang chạy web.
 4. Vào **Tài khoản → Đổi mật khẩu** và lưu mật khẩu mới ở nơi riêng tư. Sau khi đổi, tệp mật khẩu ban đầu sẽ bị xóa và mọi phiên đăng nhập sẽ kết thúc. Phiên đăng nhập có thời hạn 8 giờ.
@@ -20,7 +20,8 @@ Website dịch vụ sửa chữa nhà cửa bằng tiếng Việt. Bản trực 
 - **Thông tin chung** quản lý tên, logo, thông tin tìm kiếm, hotline, email, địa chỉ, menu và các đường dẫn mạng xã hội. Để trống URL để ẩn liên kết. Bản đồ sử dụng địa chỉ đã lưu, cần kết nối Internet khi mở.
 - Các mục nội dung quản lý ảnh bìa, khẩu hiệu, phần giới thiệu, tiêu đề, dịch vụ, nút chọn nhanh, quy trình, cam kết, đội ngũ, ưu điểm, đánh giá, dự án và biểu mẫu. Ảnh PNG, JPG hoặc WebP tối đa 4 MB trên Vercel, 5 MB khi dùng SQLite. Tối đa 5 nút chọn nhanh. Cần đổi liên kết của nút trước khi xóa dịch vụ liên quan.
 - Bấm **Lưu thay đổi** để cập nhật. Thao tác đổi thứ tự và xóa có hiệu lực ngay. Tải lại trang khách để xem thay đổi. Nếu hai cửa sổ cùng chỉnh một phiên bản cũ, hệ thống yêu cầu tải lại để tránh ghi đè.
-- Số điện thoại, email, địa chỉ và đánh giá ban đầu dựa trên bản thiết kế. Hãy xác minh trước khi công bố. Form lưu và quản lý yêu cầu tại website. Chưa tích hợp dịch vụ gửi SMS, email hay Zalo tự động.
+- **Email nhận yêu cầu** cho phép kết nối Gmail, chọn hộp thư nhận, gửi thư thử và bật thông báo khi có yêu cầu mới. Xem [hướng dẫn thiết lập](DEPLOY.md#gmail). Địa chỉ nhận độc lập với email công khai trong **Thông tin chung**.
+- Số điện thoại, email, địa chỉ và đánh giá ban đầu dựa trên bản thiết kế. Hãy xác minh trước khi công bố.
 
 ## Dữ liệu và triển khai
 

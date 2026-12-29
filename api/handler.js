@@ -1,5 +1,6 @@
 import { createHandler } from '../lib/handler.mjs'
 import { postgres } from '../lib/postgres.mjs'
+import { waitUntil } from '@vercel/functions'
 
 let pending
 export default async function handler(req,res){
@@ -12,7 +13,7 @@ export default async function handler(req,res){
   try{
     const connection=process.env.DATABASE_URL || process.env.POSTGRES_URL
     if(!connection) throw Object.assign(new Error('Website chưa kết nối cơ sở dữ liệu. Cần đặt DATABASE_URL trên Vercel.'),{status:503})
-    pending??=postgres(connection).then(db=>createHandler(db,{vercel:true})).catch(err=>{pending=null;throw err})
+    pending??=postgres(connection).then(db=>createHandler(db,{vercel:true,waitUntil})).catch(err=>{pending=null;throw err})
     const app=await pending
     return app(req,res,path)
   }catch(err){

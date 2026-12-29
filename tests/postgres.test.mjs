@@ -18,6 +18,7 @@ test('Vercel entry point shares PostgreSQL state across function instances',{ski
   const password=randomBytes(24).toString('hex')
   process.env.DATABASE_URL=url.href
   process.env.ADMIN_PASSWORD=password
+  process.env.MAIL_ENCRYPTION_KEY=randomBytes(32).toString('hex')
   const servers=[]
   t.after(async()=>{
     for(const server of servers) server.close()
@@ -56,6 +57,12 @@ test('Vercel entry point shares PostgreSQL state across function instances',{ski
   assert.deepEqual(await call(b,'api/requests','POST',request),result)
   await call(a,'api/login','POST',{username:'admin',password})
   assert.equal((await call(b,'api/session')).active,true)
+  const settings=await call(a,'api/email')
+  assert.equal(settings.enabled,false)
+  const mail=await call(a,'api/email','PUT',{sender:'test@example.com',recipient:'owner@example.com',
+    password:'abcdefghijklmnop',enabled:false,rev:settings.rev})
+  assert.equal(mail.configured,true)
+  assert.deepEqual(await call(b,'api/email'),mail)
   const [row]=await call(b,'api/requests')
   assert.equal(row.message,request.message)
   assert.equal((await call(a,'api/requests','GET',undefined,200,{'X-Before-Id':String(row.id)})).length,0)
@@ -85,7 +92,14 @@ test('Vercel entry point shares PostgreSQL state across function instances',{ski
   await db.connect()
   try{
     const {rows}=await db.query("SELECT relrowsecurity FROM pg_class WHERE relnamespace='housecare'::regnamespace AND relkind='r'")
-    assert.equal(rows.length,6)
+    assert.equal(rows.length,7)
     assert.ok(rows.every(r=>r.relrowsecurity))
+    // Simulate an existing installation without email settings or bootstrap password.
+    await db.query('DROP TABLE housecare.email_settings')
+    delete process.env.ADMIN_PASSWORD
+    const upgraded=await start('upgrade')
+    assert.equal((await call(upgraded,'api/site')).content.general.logo,image.url)
+    await call(upgraded,'api/login','POST',{username:'admin',password:password+'2'})
+    assert.equal((await call(upgraded,'api/email')).configured,false)
   }finally{await db.end()}
 })

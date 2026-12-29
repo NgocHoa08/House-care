@@ -166,6 +166,7 @@ async function load(){
    <header><button class="mobile" aria-label="Danh mục">${icon('menu')}</button><a href="/admin"><img src="/media/logo.webp" alt="">House Care</a>
      <a href="/" target="_blank">Xem trang ${icon('external-link')}</a><button id="logout">${icon('log-out')} Đăng xuất</button></header>
    <aside><button data-tab="inbox">${icon('inbox')} Yêu cầu tư vấn <span id="count" hidden></span></button>
+    <button data-tab="email">${icon('mail')}Email nhận yêu cầu</button>
     <p>Nội dung website</p>
     ${Object.entries(groups).map(([key,[name,symbol]])=>`<button data-tab="${key}">${icon(symbol)}${name}</button>`).join('')}
     <p>Tài khoản</p><button data-tab="password">${icon('lock-keyhole')}Đổi mật khẩu</button>
@@ -192,6 +193,7 @@ function show(){
   dirty=false
   $$('[data-tab]').forEach(btn=>btn.classList.toggle('active',tab===btn.dataset.tab))
   if(tab==='inbox') inbox()
+  else if(tab==='email') emailSettings()
   else if(tab==='password') password()
   else if(groups[tab][3]) collection()
   else editFields()
@@ -285,6 +287,90 @@ function editRequest(row){
   $('#editor .delete').onclick=async()=>{
     if(confirm('Xóa vĩnh viễn yêu cầu #'+row.id+'?')){
       try{await update('DELETE',{})}catch(err){error(err)}
+    }
+  }
+}
+async function emailSettings(){
+  $('#panel').innerHTML='<h1>Email nhận yêu cầu</h1><p class="hint" id="mail-loading">Đang tải thiết lập…</p>'
+  const loading=$('#mail-loading')
+  try{
+    const settings=await api('email')
+    if(loading.isConnected) renderEmail(settings)
+  }catch(err){
+    if(!loading.isConnected) return
+    loading.textContent='Không tải được thiết lập. Chọn lại mục Email nhận yêu cầu để thử lại.'
+    error(err)
+  }
+}
+function renderEmail(settings){
+  const {sender,recipient,enabled,configured,available,rev,lastAt,lastResult}=settings
+  const active=enabled&&available
+  $('#panel').innerHTML=`<h1>Email nhận yêu cầu</h1>
+    <p class="hint">Nhận thông tin khách hàng qua Gmail ngay cả khi bạn đóng trang quản trị.</p>
+    <form class="box mail-settings">
+      <div class="mail-head">${icon('mail')}<h3>Thông báo qua Gmail</h3>
+        <span class="status ${active?'s0':'s1'}">${active?'Đang bật':'Đang tắt'}</span></div>
+      ${available?'':'<p class="mail-warning">Cần thiết lập MAIL_ENCRYPTION_KEY trên máy chủ để kết nối Gmail.</p>'}
+      <fieldset ${available?'':'disabled'}>
+        <label>Gmail gửi thư<input name="sender" type="email" maxlength="254" required autocomplete="off"
+          placeholder="tenban@gmail.com" value="${e(sender)}"></label>
+        <label>Mật khẩu ứng dụng Google<input type="password" name="password" maxlength="64" autocomplete="new-password"
+          placeholder="${configured?'Đã lưu · Để trống để giữ nguyên':'16 ký tự từ Google'}" ${configured?'':'required'}></label>
+        <p class="mail-guide">Bật xác minh 2 bước rồi <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener noreferrer">tạo mật khẩu ứng dụng ${icon('external-link')}</a> cho House Care. Không nhập mật khẩu đăng nhập Google.</p>
+        <label>Email nhận yêu cầu<input type="email" name="recipient" maxlength="254" required
+          placeholder="nhanyeucau@example.com" value="${e(recipient)}"></label>
+        <p class="mail-guide">Có thể dùng chính Gmail gửi thư. Chỉ chọn hộp thư được phép nhận tên, số điện thoại, địa chỉ và lời nhắn của khách.</p>
+        <label class="mail-toggle"><input type="checkbox" name="enabled" ${enabled?'checked':''}>Tự động gửi email khi có yêu cầu mới</label>
+      </fieldset>
+      <p role="alert"></p>
+      <div class="actions">
+        ${configured?'<button type="button" class="delete">Ngắt kết nối</button>':''}
+        <button type="button" class="outline" id="mail-test">${icon('send')}Gửi thư thử</button>
+        <button class="primary" ${available?'':'disabled'}>${icon('check')}Lưu thiết lập</button>
+      </div>
+      <p class="mail-feedback" role="status"></p>
+    </form>`
+  const form=$('.mail-settings')
+  const test=$('#mail-test')
+  const feedback=$('.mail-feedback')
+  const hint=()=>{
+    test.disabled=!available||!configured||dirty
+    feedback.textContent=dirty||!configured?'Lưu thiết lập trước khi gửi thư thử.':
+      lastAt?time(lastAt)+' · '+lastResult:'Bạn có thể gửi thư thử ngay cả khi đã tắt thông báo.'
+  }
+  hint()
+  form.oninput=()=>{
+    dirty=true
+    form.elements.password.required=!configured||form.elements.sender.value.trim().toLowerCase()!==sender
+    hint()
+  }
+  async function run(path,method,data,success){
+    const buttons=[...form.querySelectorAll('button,fieldset')]
+    const initial=buttons.map(el=>el.disabled)
+    buttons.forEach(el=>el.disabled=true)
+    form.querySelector('[role=alert]').textContent=''
+    feedback.textContent=method==='POST'?'Đang gửi thư thử…':'Đang lưu…'
+    try{
+      const updated=await api(path,method,{...data,rev})
+      if(!form.isConnected) return
+      dirty=false
+      renderEmail(updated)
+      toast(success)
+    }catch(err){
+      if(!form.isConnected) return
+      buttons.forEach((el,i)=>el.disabled=initial[i])
+      feedback.textContent=''
+      error(err)
+    }
+  }
+  form.onsubmit=ev=>{
+    ev.preventDefault()
+    run('email','PUT',{...Object.fromEntries(new FormData(form)),enabled:form.elements.enabled.checked},'Đã lưu thiết lập email.')
+  }
+  test.onclick=()=>run('email/test','POST',{},'Gmail đã tiếp nhận thư thử. Hãy kiểm tra hộp thư.')
+  if(configured) form.querySelector('.delete').onclick=()=>{
+    if(confirm('Tắt thông báo và xóa thiết lập Gmail đã lưu? Các yêu cầu của khách vẫn được giữ lại.')){
+      run('email','DELETE',{},'Đã ngắt kết nối Gmail.')
     }
   }
 }

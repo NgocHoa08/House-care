@@ -69,6 +69,22 @@ input[type=file]{border:none;background:none;padding-left:0}
 .actions{justify-content:flex-end}
 .actions .delete{margin-right:auto}
 .password{max-width:550px}
+.mail-settings{max-width:670px}
+.mail-head,.mail-toggle{display:flex;align-items:center;gap:12px}
+.mail-head{flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:18px;margin-bottom:22px}
+.mail-head>.icon{color:var(--green);font-size:18px}
+.mail-head h3{margin-right:auto}
+.mail-settings fieldset{margin:0;padding:0;border:0;min-width:0}
+.mail-settings button:disabled{cursor:default}
+.mail-guide,.mail-feedback,.mail-warning{font-size:13px;color:var(--muted)}
+.mail-guide{margin:-10px 0 21px}
+.mail-guide a{color:var(--green);text-decoration:underline;text-underline-offset:3px}
+.mail-guide .icon{width:1em;height:1em}
+.mail-toggle{border-radius:10px;padding:15px;background:#f1f8ef}
+.mail-toggle input{width:18px;height:18px;flex:none;margin:0;accent-color:var(--green)}
+.mail-feedback{border-top:1px solid var(--line);padding-top:15px;margin-top:20px}
+.mail-feedback:empty{display:none}
+.mail-warning{color:#8b3f14;margin-bottom:18px}
 .hint{margin-top:15px;color:var(--muted)}
 .login{min-height:100dvh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at top left,#d2eec9,transparent 60%),#eff7ed}
 #login{width:min(420px,100%);padding:30px 35px;box-shadow:0 20px 90px #07511a0c}
