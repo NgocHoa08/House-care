@@ -1,0 +1,19 @@
+{
+  "dependencies": {
+    "@fontsource-variable/dancing-script": "^6.0.1",
+    "@fontsource-variable/montserrat": "^6.0.1",
+    "@fontsource/be-vietnam-pro": "^6.0.1",
+    "lucide-static": "^1.96.0"
+  },
+  "name": "house-care",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node --watch server.mjs",
+    "assets": "node scripts/assets.mjs",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
